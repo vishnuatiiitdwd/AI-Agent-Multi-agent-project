@@ -8,7 +8,6 @@ A production-ready, scalable multi-agent system built with LangGraph, featuring 
   - 🧮 Math Agent: Complex calculations with step-by-step explanations
   - 💬 Chitchat Agent: Natural conversations with personality
   - 🎧 Headphones Agent: Expert knowledge with RAG from vector storage
-  - also food service available
 
 - **🍕 Hungry Services**: Food search and recommendations
   - Online food search
