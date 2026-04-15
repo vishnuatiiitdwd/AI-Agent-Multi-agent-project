@@ -6,8 +6,8 @@ from pathlib import Path
 import logging
 from langchain_chroma import Chroma
 from langchain_openai import OpenAIEmbeddings
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.schema import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_core.documents import Document
 from langchain_community.document_loaders import TextLoader, WebBaseLoader
 from config.settings import settings
 

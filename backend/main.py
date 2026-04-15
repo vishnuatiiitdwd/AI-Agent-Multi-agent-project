@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from agents.hungry_services.agent import HungryServicesAgent
 from agents.multipurpose_bot.agent import MultipurposeBot
 from agents.embedding_service.agent import EmbeddingServiceAgent, BatchEmbeddingAgent
+from agents.weather_agent.agent import WeatherAgent
 from langchain_core.messages import HumanMessage
 
 # Configure logging
@@ -79,6 +80,7 @@ class AgentManager:
             self.agents["hungry"] = HungryServicesAgent()
             self.agents["embedding"] = EmbeddingServiceAgent()
             self.agents["batch_embedding"] = BatchEmbeddingAgent()
+            self.agents["weather"] = WeatherAgent()
 
             # Compile all agents
             for name, agent in self.agents.items():
@@ -206,15 +208,99 @@ async def health_check():
 
 @app.get("/agents")
 async def list_agents():
-    """List available agents"""
+    """List available agents with rich metadata"""
     agents_info = {}
+    
+    # Define descriptions and capabilities for each agent
+    agent_metadata = {
+        "multipurpose": {
+            "description": "Orchestrator bot that routes queries to specialized domain experts.",
+            "capabilities": ["Routing", "Math", "Chitchat", "Audio Hardware", "Weather"],
+            "icon": "brain"
+        },
+        "hungry": {
+            "description": "Expert in food search, restaurant recommendations, and culinary info.",
+            "capabilities": ["Restaurant Search", "Menu Analysis", "Recommendations"],
+            "icon": "utensils"
+        },
+        "embedding": {
+            "description": "Data management agent for storing and retrieving vector embeddings.",
+            "capabilities": ["Vector Storage", "Knowledge Management", "RAG"],
+            "icon": "database"
+        },
+        "batch_embedding": {
+            "description": "High-throughput agent for processing large volumes of documents.",
+            "capabilities": ["Parallel Processing", "Bulk Import", "URL Scraping"],
+            "icon": "files"
+        },
+        "weather": {
+            "description": "Real-time weather data service for global locations.",
+            "capabilities": ["Forecasts", "Current Conditions", "Global Coverage"],
+            "icon": "cloud-sun"
+        }
+    }
+
     for name, agent in agent_manager.agents.items():
+        meta = agent_metadata.get(name, {
+            "description": "Specialized AI agent.",
+            "capabilities": ["General Intelligence"],
+            "icon": "robot"
+        })
+        
         agents_info[name] = {
             "name": agent.name,
             "memory_enabled": agent.memory_enabled,
-            "compiled": agent.compiled_graph is not None
+            "compiled": agent.compiled_graph is not None,
+            "description": meta["description"],
+            "capabilities": meta["capabilities"],
+            "icon": meta["icon"],
+            "system_prompt": agent.system_prompt[:200] + "..." if len(agent.system_prompt) > 200 else agent.system_prompt
         }
     return {"agents": agents_info}
+
+
+@app.get("/agents/{agent_id}/graph")
+async def get_agent_graph(agent_id: str):
+    """Get the Mermaid graph for a specific agent"""
+    agent = agent_manager.get_agent(agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail=f"Agent {agent_id} not found")
+    
+    if not agent.compiled_graph:
+        agent.compile()
+        
+    try:
+        # Generate mermaid string
+        mermaid_graph = agent.compiled_graph.get_graph().draw_mermaid()
+        return {"mermaid": mermaid_graph}
+    except Exception as e:
+        logger.error(f"Error generating graph for {agent_id}: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not generate graph")
+
+
+@app.get("/system/architecture")
+async def get_system_architecture():
+    """Get the high-level system architecture graph"""
+    # Create a system-wide mermaid graph
+    mermaid = """graph TD
+    User([User]) --> API[FastAPI Entry]
+    API --> AM[Agent Manager]
+    AM --> MB[Multipurpose Bot]
+    AM --> HS[Hungry Services]
+    AM --> ES[Embedding Service]
+    AM --> BE[Batch Embedding]
+    AM --> WA[Weather Agent]
+    
+    MB --> MA[Math Agent]
+    MB --> CA[Chitchat Agent]
+    MB --> HA[Headphones Agent]
+    MB --> WA
+    
+    ES --> VS[(Vector Store)]
+    BE --> VS
+    """
+    return {"mermaid": mermaid}
+
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -361,6 +447,7 @@ async def cli_interface():
     print("1. multipurpose - Math, chitchat, and headphones expert")
     print("2. hungry - Food search and recommendations")
     print("3. embedding - Store content in vector database")
+    print("4. weather - Current weather information")
     print("\nType 'exit' to quit, 'switch <agent>' to change agents")
     print("-" * 50)
 

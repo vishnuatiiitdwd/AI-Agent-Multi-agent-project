@@ -6,7 +6,7 @@ from typing import Dict, Any, Optional, Type
 from langgraph.graph import StateGraph
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.store.memory import InMemoryStore
-from langchain_openai import ChatOpenAI
+from langchain_community.chat_models import ChatLiteLLM
 from langchain_core.runnables import RunnableConfig
 import logging
 from config.settings import settings
@@ -18,7 +18,7 @@ class BaseAgent(ABC):
     def __init__(
             self,
             name: str,
-            model: Optional[ChatOpenAI] = None,
+            model: Optional[ChatLiteLLM] = None,
             system_prompt: Optional[str] = None,
             enable_memory: bool = True,
             enable_tracing: bool = None
@@ -78,12 +78,13 @@ class BaseAgent(ABC):
 
         return logger
 
-    def _get_default_model(self) -> ChatOpenAI:
+    def _get_default_model(self) -> ChatLiteLLM:
         """Get default LLM model"""
-        return ChatOpenAI(
-            model=settings.DEFAULT_MODEL,
+        return ChatLiteLLM(
+            model="ollama/llama3:8b",
             temperature=settings.TEMPERATURE,
-            api_key=settings.OPENAI_API_KEY
+            api_base=settings.OLLAMA_BASE_URL,
+            api_key=settings.OPENAI_API_KEY  # LiteLLM handles this being None
         )
 
     def _get_default_prompt(self) -> str:

@@ -55,6 +55,15 @@ class EmbeddingState(BaseState):
     collection_name: str
 
 
+class WeatherState(BaseState):
+    """State for weather agent"""
+    city: Optional[str]
+    temperature: Optional[float]
+    condition: Optional[str]
+    humidity: Optional[int]
+    forecast: Optional[List[str]]
+
+
 # Input/Output State Schemas
 class InputState(TypedDict):
     """Input state schema"""
@@ -72,7 +81,7 @@ class OutputState(TypedDict):
 class IntentClassification(BaseModel):
     """Schema for intent classification"""
     intent: str = Field(
-        description="The classified intent: math, chitchat, headphones, food, or unknown"
+        description="The classified intent: math, chitchat, headphones, weather, food, or unknown"
     )
     confidence: float = Field(
         description="Confidence score between 0 and 1",
@@ -87,8 +96,9 @@ class IntentClassification(BaseModel):
 # Math Formula Schema
 class MathFormula(BaseModel):
     """Schema for math formula extraction"""
-    has_math: bool = Field(description="Whether the query contains math")
-    formula: Optional[str] = Field(description="Extracted mathematical formula")
-    variables: Optional[Dict[str, float]] = Field(
+    has_math: bool = Field(default=True, description="Whether the query contains math")
+    formula: str = Field(default="", description="Extracted mathematical formula")
+    variables: Dict[str, float] = Field(
+        default_factory=dict,
         description="Variables and their values if any"
     )

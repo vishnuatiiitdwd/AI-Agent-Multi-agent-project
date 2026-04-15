@@ -17,3 +17,5 @@ sqlalchemy
 fastapi
 uvicorn
 ddgs
+litellm
+pydantic-settings

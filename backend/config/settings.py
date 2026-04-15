@@ -15,11 +15,12 @@ class Settings(BaseSettings):
     """Application settings with validation"""
 
     # API Keys
-    OPENAI_API_KEY: str = Field(..., env="OPENAI_API_KEY")
+    OPENAI_API_KEY: Optional[str] = Field(None, env="OPENAI_API_KEY")
     LANGSMITH_API_KEY: Optional[str] = Field(None, env="LANGSMITH_API_KEY")
 
     # Model Configuration
-    DEFAULT_MODEL: str = Field("gpt-4.1-mini", env="DEFAULT_MODEL")
+    DEFAULT_MODEL: str = Field("ollama/llama3", env="DEFAULT_MODEL")
+    OLLAMA_BASE_URL: str = Field("http://localhost:11434", env="OLLAMA_BASE_URL")
     EMBEDDING_MODEL: str = Field("text-embedding-3-small", env="EMBEDDING_MODEL")
     TEMPERATURE: float = Field(0.7, env="TEMPERATURE")
 

@@ -149,17 +149,15 @@ class MathAgent(BaseAgent):
 
         # Extract formula
         extraction_prompt = """Extract the mathematical expression from this query.
-        Convert any words to mathematical operators:
-        - "plus", "add" -> +
-        - "minus", "subtract" -> -
-        - "times", "multiply" -> *
-        - "divided by", "over" -> /
-        - "power", "to the" -> **
-        - "modulo", "mod" -> %
-
-        Query: {query}
-
-        Return the pure mathematical expression that can be calculated."""
+        
+        RULES:
+        1. Return ONLY the mathematical formula as a string in the 'formula' field.
+        2. DO NOT calculate the result.
+        3. Convert words to operators (e.g., "plus" -> "+").
+        4. If variables are mentioned (e.g., x=5), list them in the 'variables' field.
+        5. The formula should be a pure string like "3/5**49".
+        
+        Query: {query}"""
 
         formula_result = self.formula_extractor.invoke([
             SystemMessage(content=extraction_prompt.format(query=query))

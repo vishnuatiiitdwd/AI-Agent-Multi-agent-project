@@ -10,6 +10,8 @@ from core.state import MultipurposeState, InputState, OutputState, IntentClassif
 from .subagents.math_agent import MathAgent
 from .subagents.chitchat_agent import ChitchatAgent
 from .subagents.headphones_agent import HeadphonesAgent
+from agents.weather_agent.agent import WeatherAgent
+from agents.hungry_services.agent import HungryServicesAgent
 
 
 class MultipurposeBot(BaseAgent):
@@ -27,6 +29,8 @@ class MultipurposeBot(BaseAgent):
         self.math_agent = MathAgent()
         self.chitchat_agent = ChitchatAgent()
         self.headphones_agent = HeadphonesAgent()
+        self.weather_agent = WeatherAgent()
+        self.hungry_agent = HungryServicesAgent()
 
         # Intent classifier
         self.intent_classifier = self.model.with_structured_output(IntentClassification)
@@ -38,6 +42,7 @@ class MultipurposeBot(BaseAgent):
         1. Mathematical calculations - I can solve complex math problems step by step
         2. General chitchat - I can have friendly conversations on various topics
         3. Headphones expertise - I have detailed knowledge about headphones, audio equipment, and recommendations
+        4. Weather info - I can provide current weather information for any city
 
         I analyze each query to understand what you need and provide the most appropriate response.
         I'm here to help with accuracy, friendliness, and expertise in my specialized areas."""
@@ -59,6 +64,8 @@ class MultipurposeBot(BaseAgent):
         workflow.add_node("route_math", self.route_to_math)
         workflow.add_node("route_chitchat", self.route_to_chitchat)
         workflow.add_node("route_headphones", self.route_to_headphones)
+        workflow.add_node("route_weather", self.route_to_weather)
+        workflow.add_node("route_food", self.route_to_food)
         workflow.add_node("handle_unknown", self.handle_unknown)
         workflow.add_node("prepare_response", self.prepare_response)
 
@@ -73,6 +80,8 @@ class MultipurposeBot(BaseAgent):
                 "math": "route_math",
                 "chitchat": "route_chitchat",
                 "headphones": "route_headphones",
+                "weather": "route_weather",
+                "food": "route_food",
                 "unknown": "handle_unknown"
             }
         )
@@ -81,6 +90,8 @@ class MultipurposeBot(BaseAgent):
         workflow.add_edge("route_math", "prepare_response")
         workflow.add_edge("route_chitchat", "prepare_response")
         workflow.add_edge("route_headphones", "prepare_response")
+        workflow.add_edge("route_weather", "prepare_response")
+        workflow.add_edge("route_food", "prepare_response")
         workflow.add_edge("handle_unknown", "prepare_response")
 
         # Final response preparation
@@ -100,6 +111,8 @@ class MultipurposeBot(BaseAgent):
         - 'math': Mathematical calculations, equations, or numerical problems
         - 'chitchat': General conversation, greetings, personal questions, or casual topics
         - 'headphones': Questions about headphones, audio equipment, or sound-related topics
+        - 'weather': Questions about current weather, temperature, or forecasts for a location
+        - 'food': Questions about food search, restaurant recommendations, or ordering
         - 'unknown': Queries that don't clearly fit the above categories
 
         Query: {query}
@@ -121,7 +134,7 @@ class MultipurposeBot(BaseAgent):
             }
         }
 
-    def route_by_intent(self, state: MultipurposeState) -> Literal["math", "chitchat", "headphones", "unknown"]:
+    def route_by_intent(self, state: MultipurposeState) -> Literal["math", "chitchat", "headphones", "weather", "food", "unknown"]:
         """Determine routing based on classified intent"""
         intent = state.get("intent", "unknown")
         self.logger.info(f"Routing to {intent} handler")
@@ -199,6 +212,56 @@ class MultipurposeBot(BaseAgent):
             "metadata": {
                 **state.get("metadata", {}),
                 "handler": "headphones"
+            }
+        }
+
+    def route_to_weather(self, state: MultipurposeState, config: RunnableConfig) -> Dict[str, Any]:
+        """Route to weather agent for information"""
+        self.logger.info("Routing to weather agent")
+
+        query = state["query"]
+
+        # Compile weather agent if needed
+        if self.weather_agent.compiled_graph is None:
+            self.weather_agent.compile()
+
+        # Invoke weather agent
+        result = self.weather_agent.invoke(
+            {"messages": [HumanMessage(content=query)]},
+            config=config
+        )
+
+        return {
+            "sub_state": result,
+            "response": result.get("response", ""),
+            "metadata": {
+                **state.get("metadata", {}),
+                "handler": "weather"
+            }
+        }
+
+    def route_to_food(self, state: MultipurposeState, config: RunnableConfig) -> Dict[str, Any]:
+        """Route to hungry agent for food info"""
+        self.logger.info("Routing to hungry agent")
+
+        query = state["query"]
+
+        # Compile hungry agent if needed
+        if self.hungry_agent.compiled_graph is None:
+            self.hungry_agent.compile()
+
+        # Invoke hungry agent
+        result = self.hungry_agent.invoke(
+            {"messages": [HumanMessage(content=query)]},
+            config=config
+        )
+
+        return {
+            "sub_state": result,
+            "response": result.get("response", ""),
+            "metadata": {
+                **state.get("metadata", {}),
+                "handler": "food"
             }
         }
 
